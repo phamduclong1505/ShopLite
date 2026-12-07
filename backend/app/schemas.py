@@ -1,0 +1,103 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from .models import OrderStatus, Role
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---- Auth / User ----
+class UserCreate(BaseModel):
+    email: EmailStr
+    full_name: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=6)
+
+
+class UserOut(ORM):
+    id: int
+    email: EmailStr
+    full_name: str
+    role: Role
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+# ---- Category / Product ----
+class CategoryCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class CategoryOut(ORM):
+    id: int
+    name: str
+
+
+class ProductBase(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    price: float = Field(gt=0)
+    stock: int = Field(ge=0)
+    image_url: str = ""
+    category_id: int | None = None
+
+
+class ProductCreate(ProductBase):
+    pass
+
+
+class ProductUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    price: float | None = Field(default=None, gt=0)
+    stock: int | None = Field(default=None, ge=0)
+    image_url: str | None = None
+    category_id: int | None = None
+
+
+class ProductOut(ORM, ProductBase):
+    id: int
+    category: CategoryOut | None = None
+
+
+class Page(BaseModel):
+    items: list[ProductOut]
+    total: int
+    page: int
+    size: int
+
+
+# ---- Orders ----
+class OrderItemIn(BaseModel):
+    product_id: int
+    quantity: int = Field(gt=0)
+
+
+class OrderCreate(BaseModel):
+    items: list[OrderItemIn] = Field(min_length=1)
+    shipping_address: str = Field(min_length=5)
+
+
+class OrderItemOut(ORM):
+    product_id: int
+    quantity: int
+    unit_price: float
+    product: ProductOut
+
+
+class OrderOut(ORM):
+    id: int
+    status: OrderStatus
+    total: float
+    shipping_address: str
+    created_at: datetime
+    items: list[OrderItemOut]
+
+
+class OrderStatusUpdate(BaseModel):
+    status: OrderStatus
