@@ -50,3 +50,6 @@ textarea { min-height: 80px; font: inherit; padding: 8px; }
 .pay-box { max-width: 520px; margin: 0 auto; text-align: center; }
 .pay-box table { margin: 12px auto; text-align: left; }
 .qr { width: 280px; max-width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; }
+.divider { display: flex; align-items: center; gap: 10px; color: #9ca3af; font-size: 13px; }
+.divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid #e5e7eb; }
+.google-btn { display: flex; justify-content: center; min-height: 44px; }

@@ -21,6 +21,7 @@ export default function Profile() {
     try {
       await api.changePassword({ current_password: pw.current_password, new_password: pw.new_password })
       setPw({ current_password: '', new_password: '', confirm: '' })
+      if (!user.has_password) setUser({ ...user, has_password: true })
       setMsg({ profile: '', password: 'Đã đổi mật khẩu.', error: '' })
     } catch (err) { setMsg({ profile: '', password: '', error: err.message }) }
   }
@@ -38,8 +39,9 @@ export default function Profile() {
         <button type="submit">Lưu</button>
       </form>
       <form onSubmit={savePassword} className="form">
-        <h3>Đổi mật khẩu</h3>
-        <input type="password" placeholder="Mật khẩu hiện tại" value={pw.current_password} onChange={set('current_password')} required />
+        <h3>{user.has_password ? 'Đổi mật khẩu' : 'Tạo mật khẩu'}</h3>
+        {!user.has_password && <p className="muted">Bạn đang đăng nhập bằng Google. Tạo mật khẩu để có thể đăng nhập bằng email.</p>}
+        {user.has_password && <input type="password" placeholder="Mật khẩu hiện tại" value={pw.current_password} onChange={set('current_password')} required />}
         <input type="password" placeholder="Mật khẩu mới" value={pw.new_password} onChange={set('new_password')} required minLength={6} />
         <input type="password" placeholder="Nhập lại mật khẩu mới" value={pw.confirm} onChange={set('confirm')} required minLength={6} />
         {msg.password && <p className="success">{msg.password}</p>}

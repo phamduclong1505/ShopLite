@@ -29,15 +29,23 @@ class OrderStatus(str, Enum):
     cancelled = "cancelled"
 
 
+UNUSABLE_PASSWORD = "!"  # not a bcrypt hash: no password can ever match it
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     full_name: Mapped[str] = mapped_column(String(100))
-    hashed_password: Mapped[str] = mapped_column(String(255))
+    hashed_password: Mapped[str] = mapped_column(String(255))  # UNUSABLE_PASSWORD for Google-only accounts
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)  # Google account id
     role: Mapped[Role] = mapped_column(default=Role.user)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     orders: Mapped[list["Order"]] = relationship(back_populates="user")
+
+    @property
+    def has_password(self) -> bool:
+        return self.hashed_password != UNUSABLE_PASSWORD
 
 
 class Category(Base):

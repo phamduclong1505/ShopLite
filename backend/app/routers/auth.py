@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
@@ -5,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import User
+from ..models import UNUSABLE_PASSWORD, User
 from ..config import settings
 from ..emailer import send_email
-from ..schemas import (ForgotPassword, Message, PasswordChange, ProfileUpdate, ResetPassword, Token, UserCreate,
+from ..schemas import (AuthProviders, ForgotPassword, GoogleLogin, Message, PasswordChange, ProfileUpdate, ResetPassword, Token, UserCreate,
                        UserOut)
 from ..security import (create_access_token, create_reset_token, decode_reset_token, hash_password,
                         reset_fingerprint_matches, verify_password)
@@ -50,7 +52,7 @@ def update_profile(data: ProfileUpdate, user: User = Depends(get_current_user), 
 
 @router.post("/change-password", response_model=Message)
 def change_password(data: PasswordChange, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not verify_password(data.current_password, user.hashed_password):
+    if user.has_password and not verify_password(data.current_password, user.hashed_password):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
     user.hashed_password = hash_password(data.new_password)
     db.commit()
@@ -80,3 +82,50 @@ def reset_password(data: ResetPassword, db: Session = Depends(get_db)):
     user.hashed_password = hash_password(data.new_password)
     db.commit()
     return Message(detail="Password has been reset")
+
+
+# ---------------------------------------------------------------- Google Sign-In
+log = logging.getLogger("shoplite.auth")
+GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
+
+
+def verify_google_token(credential: str) -> dict:
+    """Check signature, audience (our client id), issuer and expiry. Returns the token claims."""
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token
+    return id_token.verify_oauth2_token(credential, google_requests.Request(), settings.google_client_id)
+
+
+@router.get("/providers", response_model=AuthProviders)
+def providers():
+    """Lets the frontend know which social logins are enabled (keeps config in one place)."""
+    return AuthProviders(google_client_id=settings.google_client_id or None)
+
+
+@router.post("/google", response_model=Token)
+def google_login(data: GoogleLogin, db: Session = Depends(get_db)):
+    if not settings.google_client_id:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Google login is not configured")
+    try:
+        claims = verify_google_token(data.credential)
+    except ValueError as e:
+        log.warning("Rejected Google token: %s", e)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid Google credential")
+    if claims.get("iss") not in GOOGLE_ISSUERS:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid Google credential")
+    if not claims.get("email_verified"):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Google email is not verified")
+
+    sub, email = claims["sub"], claims["email"].lower()
+    user = db.scalar(select(User).where(User.google_sub == sub))
+    if not user:
+        user = db.scalar(select(User).where(User.email == email))
+        if user:  # existing email/password account: link it (Google verified the email)
+            user.google_sub = sub
+        else:
+            user = User(email=email, full_name=claims.get("name") or email.split("@")[0],
+                        hashed_password=UNUSABLE_PASSWORD, google_sub=sub)
+            db.add(user)
+        db.commit()
+        db.refresh(user)
+    return Token(access_token=create_access_token(str(user.id)))

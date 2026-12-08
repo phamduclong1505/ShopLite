@@ -21,6 +21,7 @@ class UserOut(ORM):
     email: EmailStr
     full_name: str
     role: Role
+    has_password: bool = True
 
 
 class ProfileUpdate(BaseModel):
@@ -28,7 +29,7 @@ class ProfileUpdate(BaseModel):
 
 
 class PasswordChange(BaseModel):
-    current_password: str
+    current_password: str = ""  # may be empty when a Google-only account sets its first password
     new_password: str = Field(min_length=6)
 
 
@@ -43,6 +44,14 @@ class ResetPassword(BaseModel):
 
 class Message(BaseModel):
     detail: str
+
+
+class GoogleLogin(BaseModel):
+    credential: str  # ID token returned by Google Identity Services
+
+
+class AuthProviders(BaseModel):
+    google_client_id: str | None
 
 
 class Token(BaseModel):

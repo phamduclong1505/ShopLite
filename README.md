@@ -8,6 +8,7 @@
 - **Giỏ hàng** lưu localStorage; **đặt hàng** kiểm tra & trừ tồn kho trong một transaction, hủy đơn hoàn kho
 - **Admin**: CRUD sản phẩm, cập nhật trạng thái đơn (pending → paid → shipped / cancelled)
 - **Đánh giá sản phẩm** (1–5 sao, chỉ người đã mua, mỗi người 1 lần)
+- **Đăng nhập bằng Google** (Google Identity Services, backend xác minh ID token)
 - **Hồ sơ**: đổi họ tên, đổi mật khẩu; **quên mật khẩu** qua email (link dùng 1 lần, hết hạn 30 phút)
 - **Thanh toán kiểu Việt Nam** (giá VND): COD, chuyển khoản **VietQR** tự xác nhận qua webhook **SePay**, cổng **VNPay** (IPN có kiểm tra chữ ký)
 - **Email** xác nhận đơn hàng (SMTP; không cấu hình thì ghi ra log)

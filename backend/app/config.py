@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "ShopLite <no-reply@shoplite.dev>"
 
+    # Google Sign-In: OAuth client id (Web application) from Google Cloud Console
+    google_client_id: str = ""
+
     # Public URL of this API (VNPay redirects the browser back here after payment)
     api_url: str = "http://localhost:8000"
 

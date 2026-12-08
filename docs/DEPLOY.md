@@ -49,6 +49,17 @@ Mã QR do https://vietqr.io tạo (miễn phí), quét được bằng mọi app
 **Chạy local**: VNPay/SePay cần gọi được vào máy bạn → dùng tunnel, ví dụ
 `cloudflared tunnel --url http://localhost:8000` hoặc `ngrok http 8000`, rồi dùng URL đó cho `API_URL`, IPN và webhook.
 
+## 3c. Đăng nhập bằng Google
+1. Vào https://console.cloud.google.com → tạo project (hoặc chọn project có sẵn).
+2. **APIs & Services → OAuth consent screen**: chọn *External*, điền tên app, email hỗ trợ. Scopes mặc định (email, profile, openid) là đủ. Khi còn ở chế độ *Testing*, thêm Gmail của bạn vào **Test users**.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, loại **Web application**:
+   - **Authorized JavaScript origins**: `http://localhost:5173`, `http://localhost`, và domain thật (vd. `https://shop.tenmien.com`).
+   - Không cần Redirect URI (nút Google trả token trực tiếp cho trang).
+4. Copy **Client ID** (`....apps.googleusercontent.com`) vào `GOOGLE_CLIENT_ID` của **backend**. Frontend tự lấy qua `/api/auth/providers`, không cần build lại.
+5. Không có `GOOGLE_CLIENT_ID` thì nút Google tự ẩn.
+
+Ghi chú: tài khoản Google trùng email với tài khoản đã đăng ký sẽ được **liên kết** (Google đã xác minh email). Tài khoản tạo bằng Google không có mật khẩu; người dùng có thể tạo mật khẩu ở trang Hồ sơ.
+
 ## 4. Email (SMTP)
 Dùng Gmail: bật xác minh 2 bước → tạo **App Password** → đặt
 `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER=<gmail>`, `SMTP_PASSWORD=<app password>`.
