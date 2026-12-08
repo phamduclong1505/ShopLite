@@ -14,10 +14,10 @@ if not db.query(User).first():
     db.add_all(cats.values())
     db.flush()
     data = [
-        ("UltraBook 14", "Laptop", 1299, 10), ("ProBook 16", "Laptop", 1899, 5),
-        ("Pixelphone 9", "Phone", 799, 20), ("Galaxy Lite", "Phone", 499, 15),
-        ("Wireless Mouse", "Accessory", 29, 100), ("Mechanical Keyboard", "Accessory", 89, 40),
-        ("USB-C Hub", "Accessory", 45, 60), ("Noise-cancel Headphones", "Accessory", 249, 25),
+        ("UltraBook 14", "Laptop", 32490000, 10), ("ProBook 16", "Laptop", 47990000, 5),
+        ("Pixelphone 9", "Phone", 19990000, 20), ("Galaxy Lite", "Phone", 12490000, 15),
+        ("Wireless Mouse", "Accessory", 390000, 100), ("Mechanical Keyboard", "Accessory", 1590000, 40),
+        ("USB-C Hub", "Accessory", 690000, 60), ("Noise-cancel Headphones", "Accessory", 5990000, 25),
     ]
     for i, (name, cat, price, stock) in enumerate(data):
         db.add(Product(name=name, description=f"{name} - high quality {cat.lower()}.", price=price, stock=stock,

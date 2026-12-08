@@ -16,6 +16,12 @@ class Role(str, Enum):
     admin = "admin"
 
 
+class PaymentMethod(str, Enum):
+    cod = "cod"                       # cash on delivery
+    bank_transfer = "bank_transfer"   # VietQR, confirmed automatically by SePay webhook
+    vnpay = "vnpay"
+
+
 class OrderStatus(str, Enum):
     pending = "pending"
     paid = "paid"
@@ -60,7 +66,16 @@ class Order(Base):
     status: Mapped[OrderStatus] = mapped_column(default=OrderStatus.pending)
     total: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     shipping_address: Mapped[str] = mapped_column(String(500))
-    payment_ref: Mapped[str | None] = mapped_column(String(255), index=True)  # Stripe Checkout Session id
+    # Stored as plain string (not a DB enum) so new methods need no ALTER TYPE on PostgreSQL.
+    payment_method: Mapped[str] = mapped_column(String(20), default=PaymentMethod.cod.value,
+                                                server_default=PaymentMethod.cod.value)
+    payment_ref: Mapped[str | None] = mapped_column(String(255), index=True)  # VNPay TxnRef / SePay transaction id
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def payment_code(self) -> str:
+        """Code the customer writes in the bank transfer description."""
+        return f"SL{self.id}"
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     user: Mapped[User] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")

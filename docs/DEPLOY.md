@@ -19,20 +19,35 @@ Khi khởi động, backend tự chạy `alembic upgrade head` và `seed.py`.
 4. Render tự cấp chứng chỉ **HTTPS (Let's Encrypt)** sau khi DNS trỏ đúng.
 5. Cập nhật `FRONTEND_URL` và `CORS_ORIGINS` của `shoplite-api` thành tên miền mới.
 
-## 3. Thanh toán Stripe (chế độ test)
-1. Tạo tài khoản https://dashboard.stripe.com → bật **Test mode**.
-2. **Developers → API keys**: copy `sk_test_...` vào `STRIPE_SECRET_KEY`.
-3. **Developers → Webhooks → Add endpoint**:
-   - URL: `https://shoplite-api.onrender.com/api/payments/webhook`
-   - Event: `checkout.session.completed`
-   - Copy **Signing secret** `whsec_...` vào `STRIPE_WEBHOOK_SECRET`.
-4. Thẻ test: `4242 4242 4242 4242`, ngày hết hạn bất kỳ trong tương lai, CVC bất kỳ.
+## 3. Thanh toán (Việt Nam)
+Khách chọn 1 trong 3 cách khi đặt hàng:
 
-**Chạy local:** cài Stripe CLI, rồi
-```bash
-stripe login
-stripe listen --forward-to localhost:8000/api/payments/webhook   # in ra whsec_... -> đặt vào backend/.env
-```
+| Cách | Luồng | Ai chuyển đơn sang `paid` |
+|---|---|---|
+| **COD** | Giao hàng, shipper thu tiền | Admin bấm "paid" khi đã thu |
+| **Chuyển khoản VietQR** | Trang QR (số tiền + nội dung `SL<mã đơn>` điền sẵn) → app ngân hàng | Webhook **SePay** tự động |
+| **VNPay** | Chuyển sang cổng VNPay (ATM/Visa/QR) | **IPN** của VNPay tự động |
+
+### 3a. Chuyển khoản + SePay
+1. Mở tài khoản ngân hàng nhận tiền (MB, VCB, TCB, ACB…). `BANK_ID` = tên viết tắt/BIN (danh sách: https://api.vietqr.io/v2/banks), điền `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` (IN HOA, không dấu).
+2. Đăng ký https://sepay.vn → liên kết tài khoản ngân hàng.
+3. SePay → **Webhooks → Thêm webhook**:
+   - URL: `https://shoplite-api.onrender.com/api/payments/sepay/webhook`
+   - Kiểu chứng thực: **API Key** → đặt cùng giá trị vào `SEPAY_API_KEY`.
+4. (Tuỳ ngân hàng) Cấu hình "tiền tố mã thanh toán" trên SePay là `SL` để SePay tách mã đơn vào trường `code`.
+
+Backend chỉ xác nhận khi nội dung có `SL<mã đơn>` **và** số tiền ≥ tổng đơn; giao dịch không khớp được ghi log để đối soát tay.
+Mã QR do https://vietqr.io tạo (miễn phí), quét được bằng mọi app ngân hàng/ví hỗ trợ VietQR.
+
+### 3b. VNPay (sandbox)
+1. Đăng ký merchant test: https://sandbox.vnpayment.vn/devreg/ → nhận `vnp_TmnCode`, `vnp_HashSecret` qua email → điền `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`.
+2. Đặt `API_URL` = URL public của backend (Return URL = `API_URL/api/payments/vnpay/return`).
+3. Gửi VNPay (hoặc cấu hình trong trang merchant) **IPN URL**: `https://shoplite-api.onrender.com/api/payments/vnpay/ipn`.
+4. Thẻ test (NCB): `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`.
+5. Lên production: đổi `VNPAY_URL` sang `https://pay.vnpay.vn/vpcpay.html` và dùng key thật sau khi ký hợp đồng.
+
+**Chạy local**: VNPay/SePay cần gọi được vào máy bạn → dùng tunnel, ví dụ
+`cloudflared tunnel --url http://localhost:8000` hoặc `ngrok http 8000`, rồi dùng URL đó cho `API_URL`, IPN và webhook.
 
 ## 4. Email (SMTP)
 Dùng Gmail: bật xác minh 2 bước → tạo **App Password** → đặt

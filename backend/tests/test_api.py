@@ -142,33 +142,82 @@ def test_review_requires_purchase_and_once():
     assert body["count"] == 1 and body["average"] == 4 and body["items"][0]["user"]["full_name"] == "U"
 
 
-# ---- Payments (Stripe mocked) ----
-def test_stripe_checkout_and_webhook_marks_paid(monkeypatch):
-    import types
+# ---- Payments (Vietnam) ----
+def place(h, pid, method, qty=1):
+    r = client.post("/api/orders", json={"items": [{"product_id": pid, "quantity": qty}],
+                                         "shipping_address": "123 Street", "payment_method": method}, headers=h)
+    assert r.status_code == 201 and r.json()["payment_method"] == method
+    return r.json()["id"]
+
+
+def test_cod_is_default_and_admin_marks_paid():
+    pid = make_product()
+    h = register_user()
+    oid = place_order(h, pid)
+    assert client.get(f"/api/orders/{oid}", headers=h).json()["payment_method"] == "cod"
+    r = client.patch(f"/api/orders/{oid}/status", json={"status": "paid"}, headers=token("admin@t.com", "secret1"))
+    assert r.json()["status"] == "paid" and r.json()["paid_at"]
+
+
+def test_bank_transfer_qr_and_sepay_webhook(monkeypatch):
     from app.config import settings
-    monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_x")
-    monkeypatch.setattr("stripe.checkout.Session.create",
-                        lambda **kw: types.SimpleNamespace(id="cs_test_1", url="https://checkout.stripe.com/x"))
+    for k, v in {"bank_id": "MB", "bank_account_no": "0123456789", "bank_account_name": "SHOPLITE",
+                 "sepay_api_key": "sk"}.items():
+        monkeypatch.setattr(settings, k, v)
+    pid = make_product()  # price 100
+    h = register_user()
+    oid = place(h, pid, "bank_transfer", qty=2)
+    info = client.get(f"/api/orders/{oid}/bank-transfer", headers=h).json()
+    assert info["amount"] == 200 and info["content"] == f"SL{oid}"
+    assert info["qr_url"].startswith("https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=200")
+
+    tx = {"id": 1, "transferType": "in", "transferAmount": 200, "content": f"NGUYEN VAN A CK SL{oid} FT123", "code": None}
+    url = "/api/payments/sepay/webhook"
+    assert client.post(url, json=tx, headers={"Authorization": "Apikey wrong"}).status_code == 401
+    underpaid = {**tx, "transferAmount": 150}
+    client.post(url, json=underpaid, headers={"Authorization": "Apikey sk"})
+    assert client.get(f"/api/orders/{oid}", headers=h).json()["status"] == "pending"
+    assert client.post(url, json=tx, headers={"Authorization": "Apikey sk"}).json() == {"success": True}
+    assert client.get(f"/api/orders/{oid}", headers=h).json()["status"] == "paid"
+    # QR no longer available once paid
+    assert client.get(f"/api/orders/{oid}/bank-transfer", headers=h).status_code == 400
+
+
+def test_vnpay_url_ipn_and_return(monkeypatch):
+    import urllib.parse
+    from app.config import settings
+    from app.routers.payments import _vnp_sign
+    monkeypatch.setattr(settings, "vnpay_tmn_code", "TESTCODE")
+    monkeypatch.setattr(settings, "vnpay_hash_secret", "SECRET")
     pid = make_product()
     h = register_user()
-    oid = place_order(h, pid)
-    r = client.post(f"/api/orders/{oid}/checkout", headers=h)
-    assert r.status_code == 200 and r.json()["checkout_url"].startswith("https://checkout.stripe.com")
+    assert client.post(f"/api/orders/{place(h, pid, 'cod')}/vnpay", headers=h).status_code == 400  # wrong method
+    oid = place(h, pid, "vnpay")
+    url = client.post(f"/api/orders/{oid}/vnpay", headers=h).json()["payment_url"]
+    q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
+    assert q["vnp_Amount"] == "10000" and q["vnp_TmnCode"] == "TESTCODE"
+    assert _vnp_sign({k: v for k, v in q.items() if k != "vnp_SecureHash"}) == q["vnp_SecureHash"]
 
-    # bad signature is rejected
-    assert client.post("/api/payments/webhook", content=b"{}", headers={"Stripe-Signature": "bad"}).status_code == 400
+    def callback(**over):
+        p = {"vnp_TxnRef": q["vnp_TxnRef"], "vnp_Amount": q["vnp_Amount"], "vnp_ResponseCode": "00",
+             "vnp_TransactionStatus": "00", "vnp_TmnCode": "TESTCODE", **over}
+        return {**p, "vnp_SecureHash": _vnp_sign(p)}
 
-    event = {"type": "checkout.session.completed", "data": {"object": {"id": "cs_test_1", "payment_status": "paid"}}}
-    monkeypatch.setattr("stripe.Webhook.construct_event", lambda payload, sig, secret: event)
-    assert client.post("/api/payments/webhook", content=b"{}", headers={"Stripe-Signature": "ok"}).status_code == 200
-    assert client.get("/api/orders/me", headers=h).json()[0]["status"] == "paid"
+    assert client.get("/api/payments/vnpay/ipn", params={**callback(), "vnp_SecureHash": "x"}).json()["RspCode"] == "97"
+    assert client.get("/api/payments/vnpay/ipn", params=callback(vnp_Amount="1")).json()["RspCode"] == "04"
+    assert client.get("/api/payments/vnpay/ipn", params=callback(vnp_TxnRef="nope")).json()["RspCode"] == "01"
+    assert client.get("/api/payments/vnpay/ipn", params=callback()).json()["RspCode"] == "00"
+    assert client.get(f"/api/orders/{oid}", headers=h).json()["status"] == "paid"
+    assert client.get("/api/payments/vnpay/ipn", params=callback()).json()["RspCode"] == "02"  # idempotent
+    r = client.get("/api/payments/vnpay/return", params=callback(), follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"].endswith(f"/orders?paid={oid}")
 
 
-def test_checkout_unavailable_without_stripe_key():
+def test_online_payment_unavailable_when_not_configured():
     pid = make_product()
     h = register_user()
-    oid = place_order(h, pid)
-    assert client.post(f"/api/orders/{oid}/checkout", headers=h).status_code == 503
+    assert client.post(f"/api/orders/{place(h, pid, 'vnpay')}/vnpay", headers=h).status_code == 503
+    assert client.get(f"/api/orders/{place(h, pid, 'bank_transfer')}/bank-transfer", headers=h).status_code == 503
 
 
 def test_migrations_match_models(tmp_path, monkeypatch):

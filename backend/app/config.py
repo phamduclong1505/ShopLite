@@ -19,9 +19,19 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "ShopLite <no-reply@shoplite.dev>"
 
-    # Stripe (test mode keys: sk_test_..., whsec_...)
-    stripe_secret_key: str = ""
-    stripe_webhook_secret: str = ""
+    # Public URL of this API (VNPay redirects the browser back here after payment)
+    api_url: str = "http://localhost:8000"
+
+    # Bank transfer via VietQR (https://vietqr.io) + SePay webhook (https://sepay.vn) for auto-confirmation
+    bank_id: str = ""            # bank BIN or short name, e.g. "MB", "VCB", "970422"
+    bank_account_no: str = ""
+    bank_account_name: str = ""
+    sepay_api_key: str = ""      # SePay sends header "Authorization: Apikey <key>"
+
+    # VNPay (sandbox: https://sandbox.vnpayment.vn/devreg/)
+    vnpay_tmn_code: str = ""
+    vnpay_hash_secret: str = ""
+    vnpay_url: str = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
 
     # Observability
     log_level: str = "INFO"

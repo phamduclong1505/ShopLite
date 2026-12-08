@@ -9,7 +9,7 @@
 - **Admin**: CRUD sản phẩm, cập nhật trạng thái đơn (pending → paid → shipped / cancelled)
 - **Đánh giá sản phẩm** (1–5 sao, chỉ người đã mua, mỗi người 1 lần)
 - **Hồ sơ**: đổi họ tên, đổi mật khẩu; **quên mật khẩu** qua email (link dùng 1 lần, hết hạn 30 phút)
-- **Thanh toán Stripe** (test mode): webhook tự chuyển đơn sang `paid`
+- **Thanh toán kiểu Việt Nam** (giá VND): COD, chuyển khoản **VietQR** tự xác nhận qua webhook **SePay**, cổng **VNPay** (IPN có kiểm tra chữ ký)
 - **Email** xác nhận đơn hàng (SMTP; không cấu hình thì ghi ra log)
 - **Alembic** quản lý schema; **log** mỗi request + **Sentry** (tùy chọn); **CI** GitHub Actions; deploy **Render** (`render.yaml`)
 - Tài liệu API tự động (Swagger) tại `/docs`, test tự động bằng pytest, chạy bằng Docker Compose
@@ -47,7 +47,7 @@ alembic upgrade head
 DB cũ tạo bằng `create_all` (trước khi có Alembic): chạy `alembic stamp dc71b1b8d7e8` một lần rồi `alembic upgrade head`.
 
 ## Deploy
-Xem [docs/DEPLOY.md](docs/DEPLOY.md): Render, tên miền + HTTPS, Stripe webhook, SMTP, Sentry.
+Xem [docs/DEPLOY.md](docs/DEPLOY.md): Render, tên miền + HTTPS, VNPay/SePay, SMTP, Sentry.
 
 ## Test
 ```bash

@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from .models import OrderStatus, Role
+from .models import OrderStatus, PaymentMethod, Role
 
 
 class ORM(BaseModel):
@@ -103,6 +103,7 @@ class OrderItemIn(BaseModel):
 class OrderCreate(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1)
     shipping_address: str = Field(min_length=5)
+    payment_method: PaymentMethod = PaymentMethod.cod
 
 
 class OrderItemOut(ORM):
@@ -117,6 +118,8 @@ class OrderOut(ORM):
     status: OrderStatus
     total: float
     shipping_address: str
+    payment_method: PaymentMethod
+    paid_at: datetime | None = None
     created_at: datetime
     items: list[OrderItemOut]
 
@@ -151,5 +154,14 @@ class ReviewSummary(BaseModel):
 
 
 # ---- Payments ----
-class CheckoutOut(BaseModel):
-    checkout_url: str
+class PaymentUrl(BaseModel):
+    payment_url: str
+
+
+class BankTransferInfo(BaseModel):
+    bank_id: str
+    account_no: str
+    account_name: str
+    amount: int
+    content: str      # transfer description the customer must keep unchanged
+    qr_url: str

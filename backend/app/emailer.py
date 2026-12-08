@@ -26,8 +26,21 @@ def send_email(to: str, subject: str, body: str) -> None:
         log.exception("Failed to send email to=%s", to)
 
 
+def vnd(v) -> str:
+    return f"{int(round(float(v))):,}".replace(",", ".") + " ₫"
+
+
+PAYMENT_TEXT = {
+    "cod": "Thanh toán khi nhận hàng (COD).",
+    "bank_transfer": "Chuyển khoản ngân hàng. Nội dung chuyển khoản: {code}. Xem mã QR tại trang đơn hàng.",
+    "vnpay": "Thanh toán qua VNPay.",
+}
+
+
 def order_confirmation(order) -> tuple[str, str]:
-    lines = "\n".join(f"- {i.product.name} x {i.quantity} @ ${float(i.unit_price):.2f}" for i in order.items)
+    lines = "\n".join(f"- {i.product.name} x {i.quantity}: {vnd(i.unit_price)}" for i in order.items)
+    pay = PAYMENT_TEXT.get(order.payment_method, "").format(code=order.payment_code)
     return (f"[ShopLite] Xác nhận đơn hàng #{order.id}",
-            f"Cảm ơn bạn đã đặt hàng!\n\nĐơn #{order.id}\n{lines}\n\nTổng: ${float(order.total):.2f}\n"
-            f"Giao tới: {order.shipping_address}\n\nXem đơn: {settings.frontend_url}/orders")
+            f"Cảm ơn bạn đã đặt hàng!\n\nĐơn #{order.id}\n{lines}\n\nTổng: {vnd(order.total)}\n"
+            f"Thanh toán: {pay}\nGiao tới: {order.shipping_address}\n\n"
+            f"Xem đơn: {settings.frontend_url}/orders")

@@ -51,7 +51,7 @@ export default function Admin() {
         <>
           <form onSubmit={save} className="form inline">
             <input placeholder="Tên" value={form.name} onChange={set('name')} required />
-            <input placeholder="Giá" type="number" step="0.01" value={form.price} onChange={set('price')} required />
+            <input placeholder="Giá (VND)" type="number" step="1000" min="0" value={form.price} onChange={set('price')} required />
             <input placeholder="Tồn kho" type="number" value={form.stock} onChange={set('stock')} required />
             <select value={form.category_id} onChange={set('category_id')}>
               <option value="">-- Danh mục --</option>

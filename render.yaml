@@ -22,9 +22,19 @@ services:
         sync: false
       - key: CORS_ORIGINS          # e.g. ["https://shop.example.com"]
         sync: false
-      - key: STRIPE_SECRET_KEY
+      - key: API_URL               # e.g. https://shoplite-api.onrender.com
         sync: false
-      - key: STRIPE_WEBHOOK_SECRET
+      - key: BANK_ID
+        sync: false
+      - key: BANK_ACCOUNT_NO
+        sync: false
+      - key: BANK_ACCOUNT_NAME
+        sync: false
+      - key: SEPAY_API_KEY
+        sync: false
+      - key: VNPAY_TMN_CODE
+        sync: false
+      - key: VNPAY_HASH_SECRET
         sync: false
       - key: SMTP_HOST
         sync: false
