@@ -1,9 +1,9 @@
 """Seed demo data: python seed.py"""
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal
 from app.models import Category, Product, Role, User
 from app.security import hash_password
 
-Base.metadata.create_all(bind=engine)
+# schema: run `alembic upgrade head` first
 db = SessionLocal()
 if not db.query(User).first():
     db.add_all([

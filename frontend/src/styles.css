@@ -37,3 +37,11 @@ td input { width: 70px; }
 .badge.shipped { background: #d1fae5; } .badge.cancelled { background: #fee2e2; }
 .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
 .tabs button { background: #e5e7eb; color: #111; } .tabs button.active { background: #2563eb; color: #fff; }
+.success { color: #15803d; }
+.stars { color: #f59e0b; letter-spacing: 1px; }
+.reviews { margin-top: 32px; border-top: 1px solid #e5e7eb; padding-top: 16px; }
+.reviews .form { margin-bottom: 16px; }
+.review { padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+.review p { margin: 4px 0 0; }
+.profile .form { margin-bottom: 24px; }
+textarea { min-height: 80px; font: inherit; padding: 8px; }

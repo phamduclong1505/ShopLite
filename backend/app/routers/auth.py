@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -6,8 +6,12 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import User
-from ..schemas import Token, UserCreate, UserOut
-from ..security import create_access_token, hash_password, verify_password
+from ..config import settings
+from ..emailer import send_email
+from ..schemas import (ForgotPassword, Message, PasswordChange, ProfileUpdate, ResetPassword, Token, UserCreate,
+                       UserOut)
+from ..security import (create_access_token, create_reset_token, decode_reset_token, hash_password,
+                        reset_fingerprint_matches, verify_password)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -34,3 +38,45 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.patch("/me", response_model=UserOut)
+def update_profile(data: ProfileUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    user.full_name = data.full_name
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/change-password", response_model=Message)
+def change_password(data: PasswordChange, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not verify_password(data.current_password, user.hashed_password):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
+    user.hashed_password = hash_password(data.new_password)
+    db.commit()
+    return Message(detail="Password changed")
+
+
+@router.post("/forgot-password", response_model=Message)
+def forgot_password(data: ForgotPassword, background: BackgroundTasks, db: Session = Depends(get_db)):
+    # Same answer whether or not the email exists, so attackers can't probe for accounts.
+    user = db.scalar(select(User).where(User.email == data.email))
+    if user:
+        token = create_reset_token(user.id, user.hashed_password)
+        link = f"{settings.frontend_url}/reset-password?token={token}"
+        background.add_task(send_email, user.email, "[ShopLite] Đặt lại mật khẩu",
+                            f"Nhấn vào link sau để đặt lại mật khẩu (hết hạn sau "
+                            f"{settings.reset_token_expire_minutes} phút):\n{link}\n\n"
+                            "Nếu bạn không yêu cầu, hãy bỏ qua email này.")
+    return Message(detail="If the email exists, a reset link has been sent")
+
+
+@router.post("/reset-password", response_model=Message)
+def reset_password(data: ResetPassword, db: Session = Depends(get_db)):
+    decoded = decode_reset_token(data.token)
+    user = db.get(User, decoded[0]) if decoded else None
+    if not user or not reset_fingerprint_matches(user.hashed_password, decoded[1]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired reset link")
+    user.hashed_password = hash_password(data.new_password)
+    db.commit()
+    return Message(detail="Password has been reset")

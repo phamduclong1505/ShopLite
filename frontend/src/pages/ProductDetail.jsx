@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useCart } from '../context/CartContext'
 import { money } from '../format'
+import Reviews from '../components/Reviews'
 
 export default function ProductDetail() {
   const { id } = useParams()
@@ -16,6 +17,7 @@ export default function ProductDetail() {
   if (!p) return <p>Đang tải...</p>
 
   return (
+    <>
     <div className="detail">
       <img src={p.image_url || 'https://placehold.co/400x300'} alt={p.name} />
       <div>
@@ -28,5 +30,7 @@ export default function ProductDetail() {
         <button disabled={p.stock === 0} onClick={() => add(p, qty)}>Thêm vào giỏ</button>
       </div>
     </div>
+    <Reviews productId={p.id} />
+    </>
   )
 }

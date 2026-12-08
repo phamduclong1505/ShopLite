@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { useAuth } from '../context/AuthContext'
+
+export default function Profile() {
+  const { user, setUser } = useAuth()
+  const [name, setName] = useState(user.full_name)
+  const [pw, setPw] = useState({ current_password: '', new_password: '', confirm: '' })
+  const [msg, setMsg] = useState({ profile: '', password: '', error: '' })
+
+  const saveName = async (e) => {
+    e.preventDefault()
+    try {
+      setUser(await api.updateProfile({ full_name: name }))
+      setMsg({ profile: 'Đã lưu họ tên.', password: '', error: '' })
+    } catch (err) { setMsg({ profile: '', password: '', error: err.message }) }
+  }
+  const savePassword = async (e) => {
+    e.preventDefault()
+    if (pw.new_password !== pw.confirm) return setMsg({ profile: '', password: '', error: 'Mật khẩu xác nhận không khớp' })
+    try {
+      await api.changePassword({ current_password: pw.current_password, new_password: pw.new_password })
+      setPw({ current_password: '', new_password: '', confirm: '' })
+      setMsg({ profile: '', password: 'Đã đổi mật khẩu.', error: '' })
+    } catch (err) { setMsg({ profile: '', password: '', error: err.message }) }
+  }
+  const set = (k) => (e) => setPw({ ...pw, [k]: e.target.value })
+
+  return (
+    <div className="profile">
+      <h2>Hồ sơ</h2>
+      <p className="muted">{user.email} · {user.role}</p>
+      {msg.error && <p className="error">{msg.error}</p>}
+      <form onSubmit={saveName} className="form">
+        <h3>Thông tin</h3>
+        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+        {msg.profile && <p className="success">{msg.profile}</p>}
+        <button type="submit">Lưu</button>
+      </form>
+      <form onSubmit={savePassword} className="form">
+        <h3>Đổi mật khẩu</h3>
+        <input type="password" placeholder="Mật khẩu hiện tại" value={pw.current_password} onChange={set('current_password')} required />
+        <input type="password" placeholder="Mật khẩu mới" value={pw.new_password} onChange={set('new_password')} required minLength={6} />
+        <input type="password" placeholder="Nhập lại mật khẩu mới" value={pw.confirm} onChange={set('confirm')} required minLength={6} />
+        {msg.password && <p className="success">{msg.password}</p>}
+        <button type="submit">Đổi mật khẩu</button>
+      </form>
+    </div>
+  )
+}

@@ -23,6 +23,28 @@ class UserOut(ORM):
     role: Role
 
 
+class ProfileUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=100)
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=6)
+
+
+class ForgotPassword(BaseModel):
+    email: EmailStr
+
+
+class ResetPassword(BaseModel):
+    token: str
+    new_password: str = Field(min_length=6)
+
+
+class Message(BaseModel):
+    detail: str
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -101,3 +123,33 @@ class OrderOut(ORM):
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
+
+
+# ---- Reviews ----
+class ReviewCreate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=2000)
+
+
+class ReviewUser(ORM):
+    id: int
+    full_name: str
+
+
+class ReviewOut(ORM):
+    id: int
+    rating: int
+    comment: str
+    created_at: datetime
+    user: ReviewUser
+
+
+class ReviewSummary(BaseModel):
+    average: float | None
+    count: int
+    items: list[ReviewOut]
+
+
+# ---- Payments ----
+class CheckoutOut(BaseModel):
+    checkout_url: str

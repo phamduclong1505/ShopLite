@@ -15,7 +15,7 @@ export default function Navbar() {
         {user?.role === 'admin' && <NavLink to="/admin">Quản trị</NavLink>}
         {user ? (
           <>
-            <span className="muted">Xin chào, {user.full_name}</span>
+            <NavLink to="/profile">{user.full_name}</NavLink>
             <button className="btn-link" onClick={logout}>Đăng xuất</button>
           </>
         ) : (

@@ -34,7 +34,10 @@ export default function Login({ mode = 'login' }) {
       <button type="submit">{isRegister ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
       {isRegister
         ? <p>Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
-        : <p>Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>}
+        : <>
+            <p>Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>
+            <p><Link to="/forgot-password">Quên mật khẩu?</Link></p>
+          </>}
     </form>
   )
 }

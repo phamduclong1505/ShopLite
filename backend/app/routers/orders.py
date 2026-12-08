@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..emailer import order_confirmation, send_email
 from ..deps import get_current_user, require_admin
 from ..models import Order, OrderItem, OrderStatus, Product, User
 from ..schemas import OrderCreate, OrderOut, OrderStatusUpdate
@@ -11,7 +12,8 @@ router = APIRouter(prefix="/api/orders", tags=["orders"])
 
 
 @router.post("", response_model=OrderOut, status_code=201)
-def create_order(data: OrderCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_order(data: OrderCreate, background: BackgroundTasks, user: User = Depends(get_current_user),
+                 db: Session = Depends(get_db)):
     """Create an order atomically: validate stock, decrement it, compute total."""
     order = Order(user_id=user.id, shipping_address=data.shipping_address)
     total = 0.0
@@ -30,6 +32,7 @@ def create_order(data: OrderCreate, user: User = Depends(get_current_user), db: 
     db.add(order)
     db.commit()
     db.refresh(order)
+    background.add_task(send_email, user.email, *order_confirmation(order))
     return order
 
 
