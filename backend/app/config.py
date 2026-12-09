@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     reset_token_expire_minutes: int = 30
     cors_origins: list[str] = ["http://localhost:5173"]
-    frontend_url: str = "http://localhost:5173"  # used in email links and Stripe redirects
+    frontend_url: str = "http://localhost:5173"  # used in email links
 
     # Email (SMTP). If smtp_host is empty, emails are only written to the log.
     smtp_host: str = ""

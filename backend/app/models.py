@@ -78,7 +78,7 @@ class Order(Base):
     # Stored as plain string (not a DB enum) so new methods need no ALTER TYPE on PostgreSQL.
     payment_method: Mapped[str] = mapped_column(String(20), default=PaymentMethod.cod.value,
                                                 server_default=PaymentMethod.cod.value)
-    payment_ref: Mapped[str | None] = mapped_column(String(255), index=True)  # VNPay TxnRef / SePay transaction id
+    payment_ref: Mapped[str | None] = mapped_column(String(255), index=True)  # SePay transaction id
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @property

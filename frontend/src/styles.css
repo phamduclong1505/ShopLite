@@ -45,8 +45,6 @@ td input { width: 70px; }
 .review p { margin: 4px 0 0; }
 .profile .form { margin-bottom: 24px; }
 textarea { min-height: 80px; font: inherit; padding: 8px; }
-.pay-methods { display: flex; flex-direction: column; gap: 6px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; }
-.pay-methods label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .pay-box { max-width: 520px; margin: 0 auto; text-align: center; }
 .pay-box table { margin: 12px auto; text-align: left; }
 .qr { width: 280px; max-width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; }
