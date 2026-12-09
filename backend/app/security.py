@@ -10,6 +10,8 @@ from .config import settings
 ALGORITHM = "HS256"
 
 
+# ---------- Password ----------
+
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
@@ -21,39 +23,47 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
+# ---------- JWT helpers ----------
+
+def _encode(payload: dict, minutes: int) -> str:
+    payload["exp"] = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+    return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+
+
+def _decode(token: str) -> dict:
+    try:
+        return jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+    except jwt.PyJWTError:
+        return {}
+
+
+# ---------- Login token ----------
+
 def create_access_token(subject: str) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
-    return jwt.encode({"sub": subject, "exp": expire}, settings.secret_key, algorithm=ALGORITHM)
+    return _encode({"sub": subject}, settings.access_token_expire_minutes)
 
 
 def decode_token(token: str) -> str | None:
-    try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
-    except jwt.PyJWTError:
-        return None
-    return None if payload.get("purpose") else payload.get("sub")  # reset tokens can't be used to log in
+    p = _decode(token)
+    return None if p.get("purpose") else p.get("sub")  # reset tokens can't be used to log in
 
 
-def _reset_fingerprint(hashed_password: str) -> str:
+# ---------- Password-reset token (single use) ----------
+
+def _fingerprint(hashed_password: str) -> str:
     # Changes whenever the password changes -> each reset link works only once.
     return hashlib.sha256(hashed_password.encode()).hexdigest()[:16]
 
 
 def create_reset_token(user_id: int, hashed_password: str) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.reset_token_expire_minutes)
-    payload = {"sub": str(user_id), "exp": expire, "purpose": "reset", "fp": _reset_fingerprint(hashed_password)}
-    return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+    payload = {"sub": str(user_id), "purpose": "reset", "fp": _fingerprint(hashed_password)}
+    return _encode(payload, settings.reset_token_expire_minutes)
 
 
 def decode_reset_token(token: str) -> tuple[int, str] | None:
-    try:
-        p = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
-    except jwt.PyJWTError:
-        return None
-    if p.get("purpose") != "reset":
-        return None
-    return int(p["sub"]), p.get("fp", "")
+    p = _decode(token)
+    return (int(p["sub"]), p.get("fp", "")) if p.get("purpose") == "reset" else None
 
 
 def reset_fingerprint_matches(hashed_password: str, fp: str) -> bool:
-    return hmac.compare_digest(_reset_fingerprint(hashed_password), fp)
+    return hmac.compare_digest(_fingerprint(hashed_password), fp)
