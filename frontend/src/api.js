@@ -34,7 +34,6 @@ export const api = {
   reviews: (productId) => request(`/products/${productId}/reviews`),
   addReview: (productId, body) => request(`/products/${productId}/reviews`, { method: 'POST', body }),
   order: (id) => request(`/orders/${id}`),
-  vnpay: (orderId) => request(`/orders/${orderId}/vnpay`, { method: 'POST' }),
   bankTransfer: (orderId) => request(`/orders/${orderId}/bank-transfer`),
   categories: () => request('/categories'),
   products: (params) => request(`/products?${new URLSearchParams(params)}`),

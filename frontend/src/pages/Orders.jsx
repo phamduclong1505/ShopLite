@@ -39,7 +39,7 @@ export default function Orders() {
             <strong>{money(o.total)}</strong>
             <span className="muted">{PAYMENT_LABEL[o.payment_method]}</span>
             {o.status === 'pending' && <>
-              {o.payment_method !== 'cod' && <button onClick={() => pay(o.id)}>Thanh toán</button>}
+              {o.payment_method === 'bank_transfer' && <button onClick={() => pay(o.id)}>Thanh toán</button>}
               <button className="btn-link" onClick={() => cancel(o.id)}>Hủy đơn</button>
             </>}
           </div>

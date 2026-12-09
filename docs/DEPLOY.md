@@ -20,13 +20,7 @@ Khi khởi động, backend tự chạy `alembic upgrade head` và `seed.py`.
 5. Cập nhật `FRONTEND_URL` và `CORS_ORIGINS` của `shoplite-api` thành tên miền mới.
 
 ## 3. Thanh toán (Việt Nam)
-Khách chọn 1 trong 3 cách khi đặt hàng:
-
-| Cách | Luồng | Ai chuyển đơn sang `paid` |
-|---|---|---|
-| **COD** | Giao hàng, shipper thu tiền | Admin bấm "paid" khi đã thu |
-| **Chuyển khoản VietQR** | Trang QR (số tiền + nội dung `SL<mã đơn>` điền sẵn) → app ngân hàng | Webhook **SePay** tự động |
-| **VNPay** | Chuyển sang cổng VNPay (ATM/Visa/QR) | **IPN** của VNPay tự động |
+Shop chỉ nhận **chuyển khoản ngân hàng (VietQR)**: trang QR (số tiền + nội dung `SL<mã đơn>` điền sẵn) → app ngân hàng → webhook **SePay** tự chuyển đơn sang `paid`.
 
 ### 3a. Chuyển khoản + SePay
 1. Mở tài khoản ngân hàng nhận tiền (MB, VCB, TCB, ACB…). `BANK_ID` = tên viết tắt/BIN (danh sách: https://api.vietqr.io/v2/banks), điền `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` (IN HOA, không dấu).
@@ -39,15 +33,8 @@ Khách chọn 1 trong 3 cách khi đặt hàng:
 Backend chỉ xác nhận khi nội dung có `SL<mã đơn>` **và** số tiền ≥ tổng đơn; giao dịch không khớp được ghi log để đối soát tay.
 Mã QR do https://vietqr.io tạo (miễn phí), quét được bằng mọi app ngân hàng/ví hỗ trợ VietQR.
 
-### 3b. VNPay (sandbox)
-1. Đăng ký merchant test: https://sandbox.vnpayment.vn/devreg/ → nhận `vnp_TmnCode`, `vnp_HashSecret` qua email → điền `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`.
-2. Đặt `API_URL` = URL public của backend (Return URL = `API_URL/api/payments/vnpay/return`).
-3. Gửi VNPay (hoặc cấu hình trong trang merchant) **IPN URL**: `https://shoplite-api.onrender.com/api/payments/vnpay/ipn`.
-4. Thẻ test (NCB): `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`.
-5. Lên production: đổi `VNPAY_URL` sang `https://pay.vnpay.vn/vpcpay.html` và dùng key thật sau khi ký hợp đồng.
-
-**Chạy local**: VNPay/SePay cần gọi được vào máy bạn → dùng tunnel, ví dụ
-`cloudflared tunnel --url http://localhost:8000` hoặc `ngrok http 8000`, rồi dùng URL đó cho `API_URL`, IPN và webhook.
+**Chạy local**: SePay cần gọi được vào máy bạn → dùng tunnel, ví dụ
+`cloudflared tunnel --url http://localhost:8000` hoặc `ngrok http 8000`, rồi dùng URL đó cho webhook.
 
 ## 3c. Đăng nhập bằng Google
 1. Vào https://console.cloud.google.com → tạo project (hoặc chọn project có sẵn).

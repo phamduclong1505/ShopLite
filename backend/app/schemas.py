@@ -1,3 +1,4 @@
+from typing import Literal
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -112,7 +113,7 @@ class OrderItemIn(BaseModel):
 class OrderCreate(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1)
     shipping_address: str = Field(min_length=5)
-    payment_method: PaymentMethod = PaymentMethod.cod
+    payment_method: Literal[PaymentMethod.bank_transfer] = PaymentMethod.bank_transfer
 
 
 class OrderItemOut(ORM):
@@ -160,11 +161,6 @@ class ReviewSummary(BaseModel):
     average: float | None
     count: int
     items: list[ReviewOut]
-
-
-# ---- Payments ----
-class PaymentUrl(BaseModel):
-    payment_url: str
 
 
 class BankTransferInfo(BaseModel):

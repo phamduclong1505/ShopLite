@@ -150,11 +150,15 @@ def place(h, pid, method, qty=1):
     return r.json()["id"]
 
 
-def test_cod_is_default_and_admin_marks_paid():
+def test_only_bank_transfer_accepted():
     pid = make_product()
     h = register_user()
     oid = place_order(h, pid)
-    assert client.get(f"/api/orders/{oid}", headers=h).json()["payment_method"] == "cod"
+    assert client.get(f"/api/orders/{oid}", headers=h).json()["payment_method"] == "bank_transfer"
+    for m in ("cod", "vnpay"):
+        r = client.post("/api/orders", json={"items": [{"product_id": pid, "quantity": 1}],
+                                             "shipping_address": "123 Street", "payment_method": m}, headers=h)
+        assert r.status_code == 422
     r = client.patch(f"/api/orders/{oid}/status", json={"status": "paid"}, headers=token("admin@t.com", "secret1"))
     assert r.json()["status"] == "paid" and r.json()["paid_at"]
 
@@ -183,40 +187,9 @@ def test_bank_transfer_qr_and_sepay_webhook(monkeypatch):
     assert client.get(f"/api/orders/{oid}/bank-transfer", headers=h).status_code == 400
 
 
-def test_vnpay_url_ipn_and_return(monkeypatch):
-    import urllib.parse
-    from app.config import settings
-    from app.routers.payments import _vnp_sign
-    monkeypatch.setattr(settings, "vnpay_tmn_code", "TESTCODE")
-    monkeypatch.setattr(settings, "vnpay_hash_secret", "SECRET")
-    pid = make_product()
-    h = register_user()
-    assert client.post(f"/api/orders/{place(h, pid, 'cod')}/vnpay", headers=h).status_code == 400  # wrong method
-    oid = place(h, pid, "vnpay")
-    url = client.post(f"/api/orders/{oid}/vnpay", headers=h).json()["payment_url"]
-    q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
-    assert q["vnp_Amount"] == "10000" and q["vnp_TmnCode"] == "TESTCODE"
-    assert _vnp_sign({k: v for k, v in q.items() if k != "vnp_SecureHash"}) == q["vnp_SecureHash"]
-
-    def callback(**over):
-        p = {"vnp_TxnRef": q["vnp_TxnRef"], "vnp_Amount": q["vnp_Amount"], "vnp_ResponseCode": "00",
-             "vnp_TransactionStatus": "00", "vnp_TmnCode": "TESTCODE", **over}
-        return {**p, "vnp_SecureHash": _vnp_sign(p)}
-
-    assert client.get("/api/payments/vnpay/ipn", params={**callback(), "vnp_SecureHash": "x"}).json()["RspCode"] == "97"
-    assert client.get("/api/payments/vnpay/ipn", params=callback(vnp_Amount="1")).json()["RspCode"] == "04"
-    assert client.get("/api/payments/vnpay/ipn", params=callback(vnp_TxnRef="nope")).json()["RspCode"] == "01"
-    assert client.get("/api/payments/vnpay/ipn", params=callback()).json()["RspCode"] == "00"
-    assert client.get(f"/api/orders/{oid}", headers=h).json()["status"] == "paid"
-    assert client.get("/api/payments/vnpay/ipn", params=callback()).json()["RspCode"] == "02"  # idempotent
-    r = client.get("/api/payments/vnpay/return", params=callback(), follow_redirects=False)
-    assert r.status_code == 307 and r.headers["location"].endswith(f"/orders?paid={oid}")
-
-
 def test_online_payment_unavailable_when_not_configured():
     pid = make_product()
     h = register_user()
-    assert client.post(f"/api/orders/{place(h, pid, 'vnpay')}/vnpay", headers=h).status_code == 503
     assert client.get(f"/api/orders/{place(h, pid, 'bank_transfer')}/bank-transfer", headers=h).status_code == 503
 
 

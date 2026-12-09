@@ -17,7 +17,8 @@ class Role(str, Enum):
 
 
 class PaymentMethod(str, Enum):
-    cod = "cod"                       # cash on delivery
+    # cod / vnpay: no longer offered, kept so old orders still load
+    cod = "cod"
     bank_transfer = "bank_transfer"   # VietQR, confirmed automatically by SePay webhook
     vnpay = "vnpay"
 

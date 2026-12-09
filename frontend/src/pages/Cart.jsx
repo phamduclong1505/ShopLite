@@ -3,14 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import { money, PAYMENT_LABEL } from '../format'
+import { money } from '../format'
 import { startPayment } from '../payment'
 
 export default function Cart() {
   const { items, setQty, remove, clear, total } = useCart()
   const { user } = useAuth()
   const [address, setAddress] = useState('')
-  const [method, setMethod] = useState('cod')
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
@@ -20,17 +19,11 @@ export default function Cart() {
     try {
       const order = await api.createOrder({
         shipping_address: address,
-        payment_method: method,
+        payment_method: 'bank_transfer',
         items: items.map((i) => ({ product_id: i.product.id, quantity: i.qty })),
       })
       clear()
-      try {
-        const next = await startPayment(order)
-        if (next) navigate(next)
-      } catch (err) {
-        // Order exists; the customer can retry payment from the orders page.
-        navigate(`/orders?failed=${order.id}`)
-      }
+      navigate(startPayment(order))
     } catch (err) {
       setError(err.message)
     }
@@ -57,16 +50,9 @@ export default function Cart() {
       <h3>Tổng cộng: {money(total)}</h3>
       <form onSubmit={checkout} className="form">
         <input placeholder="Địa chỉ giao hàng" value={address} onChange={(e) => setAddress(e.target.value)} required minLength={5} />
-        <fieldset className="pay-methods">
-          <legend>Phương thức thanh toán</legend>
-          {Object.entries(PAYMENT_LABEL).map(([value, label]) => (
-            <label key={value}>
-              <input type="radio" name="pay" value={value} checked={method === value} onChange={() => setMethod(value)} /> {label}
-            </label>
-          ))}
-        </fieldset>
+        <p className="muted">Thanh toán: chuyển khoản ngân hàng (VietQR)</p>
         {error && <p className="error">{error}</p>}
-        <button type="submit">{method === 'cod' ? 'Đặt hàng' : 'Đặt hàng & thanh toán'}</button>
+        <button type="submit">Đặt hàng & thanh toán</button>
       </form>
     </>
   )

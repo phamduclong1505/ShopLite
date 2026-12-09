@@ -34,10 +34,6 @@ services:
         sync: false
       - key: SEPAY_API_KEY
         sync: false
-      - key: VNPAY_TMN_CODE
-        sync: false
-      - key: VNPAY_HASH_SECRET
-        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_USER

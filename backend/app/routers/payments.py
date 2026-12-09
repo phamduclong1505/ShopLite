@@ -1,34 +1,26 @@
-"""Vietnamese payment methods.
+"""Payment: bank transfer only.
 
-- COD: nothing online; admin marks the order `paid` when the shipper collects cash.
 - Bank transfer (VietQR): customer scans a QR whose description is the order code (SL<id>).
   SePay watches the shop's bank account and POSTs each incoming transfer to /api/payments/sepay/webhook;
   if the description contains the code and the amount is enough, the order becomes `paid`.
-- VNPay: redirect to VNPay; VNPay calls the IPN URL server-to-server (source of truth), then sends the
-  browser back to /api/payments/vnpay/return, which only verifies and redirects to the frontend.
 """
-import hashlib
 import hmac
 import logging
 import re
-import time
 import urllib.parse
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from fastapi.responses import RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Order, OrderStatus, PaymentMethod, User
-from ..schemas import BankTransferInfo, PaymentUrl
+from ..schemas import BankTransferInfo
 
 router = APIRouter(tags=["payments"])
 log = logging.getLogger("shoplite.payments")
-VN_TZ = timezone(timedelta(hours=7))
 
 
 def _own_pending_order(db: Session, order_id: int, user: User, method: PaymentMethod) -> Order:
@@ -90,70 +82,3 @@ async def sepay_webhook(request: Request, authorization: str = Header(""), db: S
         return {"success": True}
     _mark_paid(db, order, f"sepay:{tx.get('id')}")
     return {"success": True}
-
-
-# ------------------------------------------------------------------ VNPay
-def _vnp_sign(params: dict) -> str:
-    data = "&".join(f"{k}={urllib.parse.quote_plus(str(v))}" for k, v in sorted(params.items()))
-    return hmac.new(settings.vnpay_hash_secret.encode(), data.encode(), hashlib.sha512).hexdigest()
-
-
-def _vnp_verify(query: dict) -> bool:
-    received = query.get("vnp_SecureHash", "")
-    params = {k: v for k, v in query.items()
-              if k.startswith("vnp_") and k not in ("vnp_SecureHash", "vnp_SecureHashType")}
-    return bool(settings.vnpay_hash_secret) and hmac.compare_digest(_vnp_sign(params), received.lower())
-
-
-@router.post("/api/orders/{order_id}/vnpay", response_model=PaymentUrl)
-def vnpay_create(order_id: int, request: Request, user: User = Depends(get_current_user),
-                 db: Session = Depends(get_db)):
-    order = _own_pending_order(db, order_id, user, PaymentMethod.vnpay)
-    if not (settings.vnpay_tmn_code and settings.vnpay_hash_secret):
-        raise HTTPException(503, "VNPay is not configured")
-    now = datetime.now(VN_TZ)
-    txn_ref = f"{order.id}-{int(time.time())}"  # unique per attempt; VNPay rejects reused refs
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "127.0.0.1"))
-    params = {
-        "vnp_Version": "2.1.0", "vnp_Command": "pay", "vnp_TmnCode": settings.vnpay_tmn_code,
-        "vnp_Amount": _amount_vnd(order) * 100, "vnp_CurrCode": "VND", "vnp_TxnRef": txn_ref,
-        "vnp_OrderInfo": f"Thanh toan don hang {order.payment_code}", "vnp_OrderType": "other",
-        "vnp_Locale": "vn", "vnp_ReturnUrl": f"{settings.api_url}/api/payments/vnpay/return",
-        "vnp_IpAddr": ip.split(",")[0].strip(),
-        "vnp_CreateDate": now.strftime("%Y%m%d%H%M%S"),
-        "vnp_ExpireDate": (now + timedelta(minutes=15)).strftime("%Y%m%d%H%M%S"),
-    }
-    order.payment_ref = txn_ref
-    db.commit()
-    query = urllib.parse.urlencode(sorted(params.items()))
-    return PaymentUrl(payment_url=f"{settings.vnpay_url}?{query}&vnp_SecureHash={_vnp_sign(params)}")
-
-
-@router.get("/api/payments/vnpay/ipn", include_in_schema=False)
-def vnpay_ipn(request: Request, db: Session = Depends(get_db)):
-    """Server-to-server callback. Response codes follow the VNPay spec."""
-    q = dict(request.query_params)
-    if not _vnp_verify(q):
-        return {"RspCode": "97", "Message": "Invalid signature"}
-    order = db.scalar(select(Order).where(Order.payment_ref == q.get("vnp_TxnRef")))
-    if not order:
-        return {"RspCode": "01", "Message": "Order not found"}
-    if int(q.get("vnp_Amount", 0)) != _amount_vnd(order) * 100:
-        return {"RspCode": "04", "Message": "Invalid amount"}
-    if order.status != OrderStatus.pending:
-        return {"RspCode": "02", "Message": "Order already confirmed"}
-    if q.get("vnp_ResponseCode") == "00" and q.get("vnp_TransactionStatus") == "00":
-        _mark_paid(db, order, q["vnp_TxnRef"])
-    else:
-        log.info("VNPay payment failed for order %s: code %s", order.id, q.get("vnp_ResponseCode"))
-    return {"RspCode": "00", "Message": "Confirm Success"}
-
-
-@router.get("/api/payments/vnpay/return", include_in_schema=False)
-def vnpay_return(request: Request, db: Session = Depends(get_db)):
-    """Browser lands here after VNPay. Only shows the result; the IPN updates the order."""
-    q = dict(request.query_params)
-    order = db.scalar(select(Order).where(Order.payment_ref == q.get("vnp_TxnRef")))
-    oid = order.id if order else ""
-    ok = _vnp_verify(q) and q.get("vnp_ResponseCode") == "00"
-    return RedirectResponse(f"{settings.frontend_url}/orders?{'paid' if ok else 'failed'}={oid}")

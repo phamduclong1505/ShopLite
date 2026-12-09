@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     # Google Sign-In: OAuth client id (Web application) from Google Cloud Console
     google_client_id: str = ""
 
-    # Public URL of this API (VNPay redirects the browser back here after payment)
+    # Public URL of this API
     api_url: str = "http://localhost:8000"
 
     # Bank transfer via VietQR (https://vietqr.io) + SePay webhook (https://sepay.vn) for auto-confirmation
@@ -30,11 +30,6 @@ class Settings(BaseSettings):
     bank_account_no: str = ""
     bank_account_name: str = ""
     sepay_api_key: str = ""      # SePay sends header "Authorization: Apikey <key>"
-
-    # VNPay (sandbox: https://sandbox.vnpayment.vn/devreg/)
-    vnpay_tmn_code: str = ""
-    vnpay_hash_secret: str = ""
-    vnpay_url: str = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
 
     # Observability
     log_level: str = "INFO"

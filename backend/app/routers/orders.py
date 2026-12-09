@@ -59,7 +59,7 @@ def update_status(order_id: int, data: OrderStatusUpdate, db: Session = Depends(
     if data.status == OrderStatus.cancelled:  # restock
         for item in order.items:
             item.product.stock += item.quantity
-    if data.status == OrderStatus.paid and not order.paid_at:  # e.g. COD collected, manual bank check
+    if data.status == OrderStatus.paid and not order.paid_at:  # manual bank check
         order.paid_at = datetime.now(timezone.utc)
     order.status = data.status
     db.commit()
