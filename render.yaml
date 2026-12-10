@@ -54,7 +54,7 @@ services:
       # Change the host if Render gives your API a different URL.
       - type: rewrite
         source: /api/*
-        destination: https://shoplite-api.onrender.com/api/*
+        destination: https://shoplite-api-l09j.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html

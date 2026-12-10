@@ -26,7 +26,7 @@ Shop chỉ nhận **chuyển khoản ngân hàng (VietQR)**: trang QR (số ti�
 1. Mở tài khoản ngân hàng nhận tiền (MB, VCB, TCB, ACB…). `BANK_ID` = tên viết tắt/BIN (danh sách: https://api.vietqr.io/v2/banks), điền `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` (IN HOA, không dấu).
 2. Đăng ký https://sepay.vn → liên kết tài khoản ngân hàng.
 3. SePay → **Webhooks → Thêm webhook**:
-   - URL: `https://shoplite-api.onrender.com/api/payments/sepay/webhook`
+   - URL: `https://shoplite-api-l09j.onrender.com/api/payments/sepay/webhook`
    - Kiểu chứng thực: **API Key** → đặt cùng giá trị vào `SEPAY_API_KEY`.
 4. (Tuỳ ngân hàng) Cấu hình "tiền tố mã thanh toán" trên SePay là `SL` để SePay tách mã đơn vào trường `code`.
 
