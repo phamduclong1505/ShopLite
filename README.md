@@ -15,10 +15,12 @@ Tài khoản demo là công khai, vui lòng không nhập thông tin cá nhân t
 
 - Tìm kiếm, lọc theo danh mục, sắp xếp và phân trang sản phẩm
 - Giỏ hàng, đặt hàng, theo dõi và hủy đơn
+- Tự trừ tồn kho khi đặt, hoàn lại khi hủy, không bán quá số lượng
 - Thanh toán chuyển khoản qua VietQR, tự xác nhận bằng webhook SePay
-- Đăng nhập bằng email hoặc Google, đặt lại mật khẩu qua email
-- Đánh giá sản phẩm, chỉ dành cho người đã mua
-- Trang quản trị: thêm, sửa, xóa sản phẩm và cập nhật trạng thái đơn
+- Đăng nhập bằng email hoặc Google, quản lý hồ sơ, đặt lại mật khẩu qua email
+- Email xác nhận đơn hàng; đánh giá sản phẩm dành cho người đã mua
+- Trang quản trị có phân quyền: thêm, sửa, xóa sản phẩm và cập nhật trạng thái đơn
+- Giao diện dùng được trên cả máy tính và điện thoại
 
 ## Công nghệ
 
