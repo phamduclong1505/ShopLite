@@ -26,14 +26,14 @@ export default function Reviews({ productId }) {
   const reviewed = user && data.items.some((r) => r.user.id === user.id)
 
   return (
-    <section className="reviews">
-      <h3>Đánh giá {data.count > 0 && <>— <Stars n={Math.round(data.average)} /> {data.average}/5 ({data.count})</>}</h3>
+    <section className="panel reviews">
+      <h2>Đánh giá {data.count > 0 && <>— <Stars n={Math.round(data.average)} /> {data.average}/5 ({data.count})</>}</h2>
       {user && !reviewed && (
         <form onSubmit={submit} className="form">
-          <select value={form.rating} onChange={(e) => setForm({ ...form, rating: Number(e.target.value) })}>
+          <select aria-label="Số sao" value={form.rating} onChange={(e) => setForm({ ...form, rating: Number(e.target.value) })}>
             {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} sao</option>)}
           </select>
-          <textarea placeholder="Nhận xét của bạn (chỉ người đã mua mới đánh giá được)" value={form.comment}
+          <textarea aria-label="Nhận xét" placeholder="Nhận xét của bạn (chỉ người đã mua mới đánh giá được)" value={form.comment}
             onChange={(e) => setForm({ ...form, comment: e.target.value })} maxLength={2000} />
           {error && <p className="error">{error}</p>}
           <button type="submit">Gửi đánh giá</button>

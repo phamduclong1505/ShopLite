@@ -29,24 +29,26 @@ export default function Profile() {
 
   return (
     <div className="profile">
-      <h2>Hồ sơ</h2>
-      <p className="muted">{user.email} · {user.role}</p>
+      <h1>Tài khoản</h1>
+      <p className="muted">{user.email}{user.role === 'admin' && ' · Quản trị viên'}</p>
       {msg.error && <p className="error">{msg.error}</p>}
-      <form onSubmit={saveName} className="form">
-        <h3>Thông tin</h3>
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+      <div className="two-col">
+      <form onSubmit={saveName} className="panel form">
+        <h2>Thông tin</h2>
+        <label>Họ tên<input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></label>
         {msg.profile && <p className="success">{msg.profile}</p>}
         <button type="submit">Lưu</button>
       </form>
-      <form onSubmit={savePassword} className="form">
-        <h3>{user.has_password ? 'Đổi mật khẩu' : 'Tạo mật khẩu'}</h3>
+      <form onSubmit={savePassword} className="panel form">
+        <h2>{user.has_password ? 'Đổi mật khẩu' : 'Tạo mật khẩu'}</h2>
         {!user.has_password && <p className="muted">Bạn đang đăng nhập bằng Google. Tạo mật khẩu để có thể đăng nhập bằng email.</p>}
-        {user.has_password && <input type="password" placeholder="Mật khẩu hiện tại" value={pw.current_password} onChange={set('current_password')} required />}
-        <input type="password" placeholder="Mật khẩu mới" value={pw.new_password} onChange={set('new_password')} required minLength={6} />
-        <input type="password" placeholder="Nhập lại mật khẩu mới" value={pw.confirm} onChange={set('confirm')} required minLength={6} />
+        {user.has_password && <label>Mật khẩu hiện tại<input type="password" value={pw.current_password} onChange={set('current_password')} required /></label>}
+        <label>Mật khẩu mới<input type="password" value={pw.new_password} onChange={set('new_password')} required minLength={6} /></label>
+        <label>Nhập lại mật khẩu mới<input type="password" value={pw.confirm} onChange={set('confirm')} required minLength={6} /></label>
         {msg.password && <p className="success">{msg.password}</p>}
-        <button type="submit">Đổi mật khẩu</button>
+        <button type="submit">{user.has_password ? 'Đổi mật khẩu' : 'Tạo mật khẩu'}</button>
       </form>
+      </div>
     </div>
   )
 }

@@ -11,12 +11,12 @@ export function ForgotPassword() {
     try { await api.forgotPassword(email); setDone(true) } catch (err) { setError(err.message) }
   }
   return (
-    <form onSubmit={submit} className="form auth">
-      <h2>Quên mật khẩu</h2>
+    <form onSubmit={submit} className="panel form auth">
+      <h1>Quên mật khẩu</h1>
       {done
         ? <p className="success">Nếu email tồn tại, link đặt lại mật khẩu đã được gửi. Hãy kiểm tra hộp thư.</p>
         : <>
-            <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
             {error && <p className="error">{error}</p>}
             <button type="submit">Gửi link đặt lại</button>
           </>}
@@ -39,10 +39,10 @@ export function ResetPassword() {
     } catch (err) { setError(err.message) }
   }
   return (
-    <form onSubmit={submit} className="form auth">
-      <h2>Đặt lại mật khẩu</h2>
-      <input type="password" placeholder="Mật khẩu mới" value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} required minLength={6} />
-      <input type="password" placeholder="Nhập lại mật khẩu mới" value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} required minLength={6} />
+    <form onSubmit={submit} className="panel form auth">
+      <h1>Đặt lại mật khẩu</h1>
+      <label>Mật khẩu mới<input type="password" value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} required minLength={6} /></label>
+      <label>Nhập lại mật khẩu mới<input type="password" value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} required minLength={6} /></label>
       {error && <p className="error">{error}</p>}
       <button type="submit">Đặt lại mật khẩu</button>
     </form>

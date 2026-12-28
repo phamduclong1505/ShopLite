@@ -20,8 +20,8 @@ export default function BankTransfer() {
   const copy = (text) => navigator.clipboard?.writeText(String(text))
 
   if (status === 'paid') return (
-    <div className="pay-box">
-      <h2 className="success">✓ Đã nhận thanh toán đơn #{id}</h2>
+    <div className="panel pay-box">
+      <h1 className="success">Đã nhận thanh toán đơn #{id}</h1>
       <p>Cảm ơn bạn! Đơn hàng đang được chuẩn bị.</p>
       <Link to="/orders">Xem đơn hàng</Link>
     </div>
@@ -30,8 +30,8 @@ export default function BankTransfer() {
   if (!info) return <p>Đang tải...</p>
 
   return (
-    <div className="pay-box">
-      <h2>Chuyển khoản cho đơn #{id}</h2>
+    <div className="panel pay-box">
+      <h1>Chuyển khoản cho đơn #{id}</h1>
       <p>Mở app ngân hàng, quét mã QR bên dưới. Số tiền và nội dung đã được điền sẵn.</p>
       <img src={info.qr_url} alt="Mã VietQR" className="qr" />
       <table>
@@ -43,7 +43,7 @@ export default function BankTransfer() {
           <tr><td>Nội dung</td><td><strong>{info.content}</strong></td><td><button className="btn-link" onClick={() => copy(info.content)}>Sao chép</button></td></tr>
         </tbody>
       </table>
-      <p className="muted">⚠ Giữ nguyên nội dung <strong>{info.content}</strong> để hệ thống tự xác nhận. Trang sẽ tự cập nhật khi nhận được tiền (thường dưới 1 phút).</p>
+      <p className="muted">Giữ nguyên nội dung <strong>{info.content}</strong> để hệ thống tự xác nhận. Trang sẽ tự cập nhật khi nhận được tiền (thường dưới 1 phút).</p>
       <Link to="/orders">Thanh toán sau</Link>
     </div>
   )
