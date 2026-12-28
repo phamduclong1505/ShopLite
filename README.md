@@ -11,27 +11,29 @@ Web bán đồ công nghệ: khách tìm sản phẩm, đặt hàng và thanh to
 
 Tài khoản demo là công khai, vui lòng không nhập thông tin cá nhân thật.
 
-## Tính năng
+## Trong app có gì
 
-### Dành cho khách hàng
+### Khách hàng làm được
 
-- **Tìm sản phẩm:** tìm theo tên, lọc theo danh mục (laptop, điện thoại, phụ kiện...), sắp xếp theo giá, tên hoặc hàng mới nhất.
-- **Giỏ hàng:** thêm sản phẩm và đổi số lượng mà không cần đăng nhập. Giỏ được lưu trên trình duyệt, đóng trang mở lại vẫn còn.
-- **Đặt hàng:** đăng nhập, nhập địa chỉ giao hàng rồi đặt. Khách xem lại được các đơn đã đặt và hủy đơn khi chưa thanh toán.
-- **Thanh toán bằng mã QR:** mỗi đơn có một mã VietQR điền sẵn số tiền và nội dung chuyển khoản. Khi tiền vào tài khoản, dịch vụ SePay báo về và đơn tự chuyển sang "Đã thanh toán", không cần người kiểm tra.
-- **Tài khoản:** đăng ký bằng email hoặc đăng nhập bằng Google, đổi họ tên và mật khẩu. Quên mật khẩu thì nhận link đặt lại qua email, link hết hạn sau 30 phút và chỉ dùng được một lần.
-- **Email xác nhận:** sau khi đặt hàng, khách nhận email ghi các món đã mua, tổng tiền và cách thanh toán.
-- **Đánh giá:** chấm 1-5 sao kèm nhận xét. Chỉ người đã đặt mua sản phẩm mới đánh giá được, mỗi sản phẩm một lần.
+- Tìm sản phẩm theo tên, lọc theo danh mục, sắp xếp theo giá, tên hoặc hàng mới
+- Thêm vào giỏ không cần đăng nhập, đặt hàng, xem lại đơn và hủy đơn chưa thanh toán
+- Quét mã VietQR điền sẵn số tiền và nội dung; đơn tự chuyển sang "Đã thanh toán" khi tiền về
+- Đăng ký bằng email hoặc đăng nhập bằng Google, sửa hồ sơ, đặt lại mật khẩu qua email
+- Nhận email xác nhận đơn hàng, đánh giá sản phẩm đã mua
 
-### Dành cho quản trị
+### Quản trị viên làm được
 
-- **Quản lý sản phẩm:** thêm, sửa, xóa sản phẩm, cập nhật giá và số lượng tồn kho.
-- **Quản lý đơn hàng:** xem đơn của mọi khách và chuyển trạng thái: chờ xử lý, đã thanh toán, đã giao, đã hủy.
-- **Phân quyền:** chỉ tài khoản quản trị mới dùng được các chức năng này. Quyền được kiểm tra ở máy chủ, không chỉ ẩn nút trên giao diện.
+- Thêm, sửa, xóa sản phẩm, cập nhật giá và tồn kho
+- Xem đơn của mọi khách và cập nhật trạng thái; hủy đơn thì hàng tự cộng lại vào kho
 
-### Tồn kho
+### Bên trong hoạt động thế nào
 
-Số lượng tự giảm khi khách đặt và tự cộng lại khi đơn bị hủy. Nếu nhiều người cùng đặt món cuối cùng, chỉ một người đặt được, nên shop không bán quá số hàng đang có.
+- **Đặt hàng an toàn:** kiểm tra kho, trừ kho và tạo đơn nằm trong một transaction. PostgreSQL khóa dòng sản phẩm, nên nhiều người đặt cùng lúc cũng không bán quá số lượng.
+- **Thanh toán tự động:** webhook SePay được xác thực bằng API key, đối chiếu mã đơn và số tiền. Đơn đã thanh toán không bị xử lý lại khi webhook gửi trùng.
+- **Bảo mật tài khoản:** mật khẩu băm bằng bcrypt, đăng nhập bằng JWT, token Google được xác minh ở máy chủ. Link đặt lại mật khẩu hết hạn sau 30 phút và chỉ dùng một lần.
+- **Phân quyền:** API kiểm tra quyền quản trị ở từng chức năng, không chỉ ẩn nút trên giao diện.
+- **Trải nghiệm người dùng:** giao diện dùng được trên điện thoại, có khung chờ khi tải; bộ lọc lưu trên URL nên chia sẻ được và nút Back hoạt động đúng.
+- **Quy trình phát triển:** Alembic quản lý thay đổi database. Mỗi lần push, GitHub Actions kiểm tra migration, chạy test trên PostgreSQL và SQLite, rồi build frontend.
 
 ## Công nghệ
 
