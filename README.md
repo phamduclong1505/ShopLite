@@ -13,14 +13,25 @@ Tài khoản demo là công khai, vui lòng không nhập thông tin cá nhân t
 
 ## Tính năng
 
-- Tìm kiếm, lọc theo danh mục, sắp xếp và phân trang sản phẩm
-- Giỏ hàng, đặt hàng, theo dõi và hủy đơn
-- Tự trừ tồn kho khi đặt, hoàn lại khi hủy, không bán quá số lượng
-- Thanh toán chuyển khoản qua VietQR, tự xác nhận bằng webhook SePay
-- Đăng nhập bằng email hoặc Google, quản lý hồ sơ, đặt lại mật khẩu qua email
-- Email xác nhận đơn hàng; đánh giá sản phẩm dành cho người đã mua
-- Trang quản trị có phân quyền: thêm, sửa, xóa sản phẩm và cập nhật trạng thái đơn
-- Giao diện dùng được trên cả máy tính và điện thoại
+### Dành cho khách hàng
+
+- **Tìm sản phẩm:** tìm theo tên, lọc theo danh mục (laptop, điện thoại, phụ kiện...), sắp xếp theo giá, tên hoặc hàng mới nhất.
+- **Giỏ hàng:** thêm sản phẩm và đổi số lượng mà không cần đăng nhập. Giỏ được lưu trên trình duyệt, đóng trang mở lại vẫn còn.
+- **Đặt hàng:** đăng nhập, nhập địa chỉ giao hàng rồi đặt. Khách xem lại được các đơn đã đặt và hủy đơn khi chưa thanh toán.
+- **Thanh toán bằng mã QR:** mỗi đơn có một mã VietQR điền sẵn số tiền và nội dung chuyển khoản. Khi tiền vào tài khoản, dịch vụ SePay báo về và đơn tự chuyển sang "Đã thanh toán", không cần người kiểm tra.
+- **Tài khoản:** đăng ký bằng email hoặc đăng nhập bằng Google, đổi họ tên và mật khẩu. Quên mật khẩu thì nhận link đặt lại qua email, link hết hạn sau 30 phút và chỉ dùng được một lần.
+- **Email xác nhận:** sau khi đặt hàng, khách nhận email ghi các món đã mua, tổng tiền và cách thanh toán.
+- **Đánh giá:** chấm 1-5 sao kèm nhận xét. Chỉ người đã đặt mua sản phẩm mới đánh giá được, mỗi sản phẩm một lần.
+
+### Dành cho quản trị
+
+- **Quản lý sản phẩm:** thêm, sửa, xóa sản phẩm, cập nhật giá và số lượng tồn kho.
+- **Quản lý đơn hàng:** xem đơn của mọi khách và chuyển trạng thái: chờ xử lý, đã thanh toán, đã giao, đã hủy.
+- **Phân quyền:** chỉ tài khoản quản trị mới dùng được các chức năng này. Quyền được kiểm tra ở máy chủ, không chỉ ẩn nút trên giao diện.
+
+### Tồn kho
+
+Số lượng tự giảm khi khách đặt và tự cộng lại khi đơn bị hủy. Nếu nhiều người cùng đặt món cuối cùng, chỉ một người đặt được, nên shop không bán quá số hàng đang có.
 
 ## Công nghệ
 
