@@ -47,9 +47,6 @@ alembic upgrade head
 ```
 DB cũ tạo bằng `create_all` (trước khi có Alembic): chạy `alembic stamp dc71b1b8d7e8` một lần rồi `alembic upgrade head`.
 
-## Deploy
-Xem [docs/DEPLOY.md](docs/DEPLOY.md): Render, tên miền + HTTPS, SePay, SMTP, Sentry.
-
 ## Test
 ```bash
 cd backend && pytest -q
