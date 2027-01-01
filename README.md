@@ -27,7 +27,7 @@ Web bán đồ công nghệ full-stack, xây dựng bằng FastAPI và React. Kh
 | Quản trị | `admin@shoplite.dev` | `admin123` |
 | Khách hàng | `user@shoplite.dev` | `user123` |
 
-Máy chủ dùng gói miễn phí nên lần mở đầu có thể chờ khoảng 1 phút. Tài khoản demo là công khai, vui lòng không nhập thông tin cá nhân thật.
+Máy chủ dùng gói miễn phí nên lần mở đầu có thể chờ khoảng 1 phút. Tài khoản demo là công khai, vui lòng không nhập thông tin cá nhân thật. Khách hàng, đơn hàng và đánh giá có sẵn đều là dữ liệu mẫu, không phải của người thật.
 
 ## Tính năng
 
@@ -78,7 +78,7 @@ python -m venv .venv
 .venv\Scripts\activate        # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 alembic upgrade head          # tạo bảng
-python seed.py                # tạo dữ liệu mẫu
+python seed.py                # tạo dữ liệu mẫu (sản phẩm, đơn hàng, đánh giá)
 uvicorn app.main:app --reload
 ```
 

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..database import get_db
 from ..emailer import order_confirmation, send_email
@@ -22,7 +22,7 @@ def create_order(data: OrderCreate, background: BackgroundTasks, user: User = De
     total = 0.0
     for line in data.items:
         product = db.get(Product, line.product_id, with_for_update=True)  # row lock (PostgreSQL)
-        if not product:
+        if not product or not product.is_active:
             db.rollback()
             raise HTTPException(404, f"Product {line.product_id} not found")
         if product.stock < line.quantity:
@@ -46,7 +46,8 @@ def my_orders(user: User = Depends(get_current_user), db: Session = Depends(get_
 
 @router.get("", response_model=list[OrderOut], dependencies=[Depends(require_admin)])
 def all_orders(db: Session = Depends(get_db)):
-    return db.scalars(select(Order).order_by(Order.created_at.desc())).all()
+    items = selectinload(Order.items).joinedload(OrderItem.product).joinedload(Product.category)
+    return db.scalars(select(Order).options(items).order_by(Order.created_at.desc())).all()
 
 
 @router.patch("/{order_id}/status", response_model=OrderOut, dependencies=[Depends(require_admin)])

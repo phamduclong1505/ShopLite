@@ -42,7 +42,7 @@ def list_products(
     size: int = Query(12, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Product)
+    stmt = select(Product).where(Product.is_active)
     if q:
         stmt = stmt.where(Product.name.ilike(f"%{q}%"))
     if category_id:
@@ -60,7 +60,7 @@ def list_products(
 
 def _get_product(db: Session, product_id: int) -> Product:
     product = db.get(Product, product_id)
-    if not product:
+    if not product or not product.is_active:
         raise HTTPException(404, "Product not found")
     return product
 
@@ -91,5 +91,5 @@ def update_product(product_id: int, data: ProductUpdate, db: Session = Depends(g
 
 @router.delete("/products/{product_id}", status_code=204, dependencies=[Depends(require_admin)])
 def delete_product(product_id: int, db: Session = Depends(get_db)):
-    db.delete(_get_product(db, product_id))
+    _get_product(db, product_id).is_active = False
     db.commit()

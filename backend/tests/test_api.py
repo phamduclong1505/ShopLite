@@ -142,6 +142,46 @@ def test_review_requires_purchase_and_once():
     assert body["count"] == 1 and body["average"] == 4 and body["items"][0]["user"]["full_name"] == "U"
 
 
+def test_deleted_product_is_hidden_but_kept_in_orders():
+    pid = make_product()
+    h, admin = register_user(), token("admin@t.com", "secret1")
+    oid = place_order(h, pid)
+    assert client.delete(f"/api/products/{pid}", headers=admin).status_code == 204
+    assert client.get(f"/api/products/{pid}").status_code == 404
+    assert client.get("/api/products").json()["total"] == 0
+    r = client.post("/api/orders", json={"items": [{"product_id": pid, "quantity": 1}],
+                                         "shipping_address": "123 Street"}, headers=h)
+    assert r.status_code == 404
+    assert client.get(f"/api/orders/{oid}", headers=h).json()["items"][0]["product"]["name"] == "Phone"
+    assert client.get("/api/orders", headers=admin).status_code == 200
+
+
+def test_seed_reviews_every_product_and_is_repeatable():
+    import seed
+    from app.models import Order, OrderItem, OrderStatus, Product, Review
+
+    with SessionLocal() as db:  # seed.py creates its accounts only when there are no users
+        db.query(User).delete()
+        db.commit()
+    seed.main()
+
+    with SessionLocal() as db:
+        counts = lambda: [db.query(m).count() for m in (User, Product, Order, Review)]
+        before = counts()
+        for p in db.query(Product):
+            assert db.query(Review).filter_by(product_id=p.id).count() >= 3, p.name
+        for r in db.query(Review):
+            order = (db.query(Order).join(OrderItem).filter(
+                Order.user_id == r.user_id, OrderItem.product_id == r.product_id,
+                Order.status == OrderStatus.shipped).order_by(Order.created_at).first())
+            assert order and order.created_at < r.created_at
+        db.rollback()
+        seed.main()
+        assert counts() == before
+    h = token("user@shoplite.dev", "user123")
+    assert {o["status"] for o in client.get("/api/orders/me", headers=h).json()} == {s.value for s in OrderStatus}
+
+
 # ---- Payments (Vietnam) ----
 def place(h, pid, method, qty=1):
     r = client.post("/api/orders", json={"items": [{"product_id": pid, "quantity": qty}],

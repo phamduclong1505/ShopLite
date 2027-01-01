@@ -22,7 +22,8 @@ def list_reviews(product_id: int, db: Session = Depends(get_db)):
 @router.post("", response_model=ReviewOut, status_code=201)
 def create_review(product_id: int, data: ReviewCreate, user: User = Depends(get_current_user),
                   db: Session = Depends(get_db)):
-    if not db.get(Product, product_id):
+    product = db.get(Product, product_id)
+    if not product or not product.is_active:
         raise HTTPException(404, "Product not found")
     bought = db.scalar(select(exists().where(
         OrderItem.product_id == product_id, OrderItem.order_id == Order.id,
